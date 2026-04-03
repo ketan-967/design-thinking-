@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PeerShelf — Student Book Exchange</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --navy:#0f1d2e;--navy2:#162437;--navy3:#1e3050;
+  --amber:#e8a842;--amber2:#f0c070;
+  --teal:#2ec4b6;--coral:#e84855;--green:#3bb273;
+  --glass:rgba(255,255,255,0.06);--glass2:rgba(255,255,255,0.10);
+  --border:rgba(255,255,255,0.10);--border2:rgba(232,168,66,0.35);
+  --text:#e8e4dc;--muted:#8fa3b8;--card:#162437;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'DM Sans',sans-serif;
+}
+body{font-family:var(--font-body);background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.bg-pattern{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(46,196,182,0.07) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(232,168,66,0.06) 0%,transparent 55%);}
+.bg-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.025) 1px,transparent 1px);background-size:48px 48px;}
+
+/* ── AUTH SCREEN ── */
+#auth-screen{
+  position:fixed;inset:0;z-index:2000;
+  background:var(--navy);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+}
+.auth-box{
+  background:var(--navy2);border:1px solid var(--border2);border-radius:24px;
+  padding:2.5rem;width:90%;max-width:420px;position:relative;z-index:1;
+  animation:fadeIn .4s ease;
+}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:1.75rem;justify-content:center;}
+.auth-logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--amber),var(--amber2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.auth-logo-text{font-family:var(--font-display);font-size:1.6rem;font-weight:700;}
+.auth-logo-text span{color:var(--amber);}
+.auth-tabs{display:flex;background:rgba(255,255,255,0.05);border-radius:10px;padding:4px;margin-bottom:1.5rem;}
+.auth-tab{flex:1;padding:8px;text-align:center;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);transition:all .2s;}
+.auth-tab.active{background:var(--amber);color:var(--navy);}
+.auth-form{display:none;}
+.auth-form.active{display:block;}
+.form-group{margin-bottom:1rem;}
+.form-label{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:.4rem;display:block;letter-spacing:.06em;text-transform:uppercase;}
+.form-input{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:all .2s;}
+.form-input:focus{border-color:var(--amber);background:rgba(255,255,255,0.08);}
+.form-input::placeholder{color:var(--muted);}
+.btn-full{width:100%;padding:12px;border:none;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:14px;font-weight:700;transition:all .2s;}
+.btn-auth{background:var(--amber);color:var(--navy);margin-bottom:.75rem;}
+.btn-auth:hover{background:var(--amber2);transform:translateY(-1px);}
+.btn-google{background:rgba(255,255,255,0.08);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;gap:10px;}
+.btn-google:hover{background:rgba(255,255,255,0.14);}
+.google-icon{width:18px;height:18px;background:white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;color:#4285f4;}
+.auth-divider{text-align:center;color:var(--muted);font-size:12px;margin:.75rem 0;position:relative;}
+.auth-divider::before,.auth-divider::after{content:'';position:absolute;top:50%;width:42%;height:1px;background:var(--border);}
+.auth-divider::before{left:0;}
+.auth-divider::after{right:0;}
+.auth-error{background:rgba(232,72,85,0.15);border:1px solid rgba(232,72,85,0.3);color:var(--coral);border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:1rem;display:none;}
+.auth-error.show{display:block;}
+.uid-preview{background:rgba(46,196,182,0.1);border:1px solid rgba(46,196,182,0.25);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--teal);margin-top:.5rem;display:none;}
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:100;background:rgba(15,29,46,0.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--border2);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:68px;}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--amber),var(--amber2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.logo-text{font-family:var(--font-display);font-size:1.4rem;font-weight:700;color:var(--text);}
+.logo-text span{color:var(--amber);}
+.header-right{display:flex;align-items:center;gap:12px;}
+.user-pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:100px;padding:5px 14px 5px 6px;cursor:pointer;transition:all .2s;}
+.user-pill:hover{border-color:var(--amber);}
+.user-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;}
+.user-pill-info{line-height:1.2;}
+.user-pill-name{font-size:12px;font-weight:600;color:var(--text);}
+.user-pill-id{font-size:10px;color:var(--teal);}
+.btn-logout{background:rgba(232,72,85,0.12);border:1px solid rgba(232,72,85,0.25);color:var(--coral);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-logout:hover{background:rgba(232,72,85,0.25);}
+
+/* ── LAYOUT ── */
+.app{display:flex;position:relative;z-index:1;}
+.sidebar{width:260px;flex-shrink:0;min-height:calc(100vh - 68px);background:rgba(22,36,55,0.7);backdrop-filter:blur(10px);border-right:1px solid var(--border);padding:1.5rem 0;position:sticky;top:68px;height:calc(100vh - 68px);overflow-y:auto;display:flex;flex-direction:column;}
+.sidebar-section{margin-bottom:1.5rem;}
+.sidebar-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 1.25rem;margin-bottom:.5rem;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 1.25rem;cursor:pointer;font-size:14px;font-weight:500;color:var(--muted);border-left:3px solid transparent;transition:all .2s;}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04);border-left-color:rgba(232,168,66,0.4);}
+.nav-item.active{color:var(--amber);background:rgba(232,168,66,0.08);border-left-color:var(--amber);}
+.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--coral);color:white;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;}
+.sidebar-divider{height:1px;background:var(--border);margin:0.5rem 1.25rem 1rem;}
+.sidebar-add-btn{margin:0 1.25rem;padding:10px;background:linear-gradient(135deg,var(--amber),var(--amber2));color:var(--navy);border:none;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:13px;font-weight:700;width:calc(100% - 2.5rem);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.sidebar-add-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(232,168,66,0.35);}
+.my-id-box{margin:0 1.25rem;background:rgba(46,196,182,0.08);border:1px solid rgba(46,196,182,0.2);border-radius:10px;padding:10px 12px;}
+.my-id-label{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
+.my-id-val{font-size:13px;color:var(--teal);font-weight:700;margin-top:2px;font-family:monospace;}
+
+main{flex:1;padding:2rem;min-height:calc(100vh - 68px);}
+.page{display:none;animation:fadeIn .3s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:2rem;}
+.page-title{font-family:var(--font-display);font-size:2rem;font-weight:700;letter-spacing:-0.02em;line-height:1.2;}
+.page-title span{color:var(--amber);}
+.page-subtitle{color:var(--muted);font-size:14px;margin-top:.35rem;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;transition:all .2s;}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.stat-value{font-family:var(--font-display);font-size:1.8rem;font-weight:700;}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;}
+.stat-indicator{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+.ind-green{background:var(--green);}
+.ind-amber{background:var(--amber);}
+.ind-teal{background:var(--teal);}
+.ind-coral{background:var(--coral);}
+
+/* SEARCH */
+.search-bar{display:flex;gap:10px;margin-bottom:1.5rem;}
+.search-input{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 14px 10px 38px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:all .2s;}
+.search-wrap{flex:1;position:relative;}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;}
+.search-input:focus{border-color:var(--amber);background:var(--navy2);}
+.filter-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:10px 16px;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:13px;transition:all .2s;display:flex;align-items:center;gap:6px;}
+.filter-btn:hover,.filter-btn.active{border-color:var(--amber);color:var(--amber);background:rgba(232,168,66,0.1);}
+
+/* BOOKS GRID */
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem;}
+.book-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:all .25s;cursor:pointer;}
+.book-card:hover{transform:translateY(-4px);border-color:rgba(232,168,66,0.3);box-shadow:0 16px 40px rgba(0,0,0,0.3);}
+.book-spine{height:6px;width:100%;}
+.spine-blue{background:linear-gradient(90deg,#1a5cff,#4d8bff);}
+.spine-amber{background:linear-gradient(90deg,var(--amber),var(--amber2));}
+.spine-teal{background:linear-gradient(90deg,var(--teal),#3de8da);}
+.spine-coral{background:linear-gradient(90deg,var(--coral),#ff8a94);}
+.spine-green{background:linear-gradient(90deg,var(--green),#5fd99a);}
+.spine-purple{background:linear-gradient(90deg,#8b5cf6,#c084fc);}
+.book-card-body{padding:1.1rem 1.25rem;}
+.book-condition{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:20px;display:inline-block;margin-bottom:.75rem;}
+.cond-new{background:rgba(59,178,115,0.15);color:var(--green);}
+.cond-good{background:rgba(46,196,182,0.15);color:var(--teal);}
+.cond-fair{background:rgba(232,168,66,0.15);color:var(--amber);}
+.cond-poor{background:rgba(232,72,85,0.15);color:var(--coral);}
+.book-title{font-family:var(--font-display);font-size:1rem;font-weight:600;line-height:1.3;margin-bottom:.35rem;}
+.book-author{font-size:12px;color:var(--muted);margin-bottom:.6rem;}
+.book-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-bottom:1rem;flex-wrap:wrap;}
+.book-tag{background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:6px;}
+.book-owner{display:flex;align-items:center;gap:6px;margin-bottom:.75rem;}
+.owner-avatar{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:white;flex-shrink:0;}
+.owner-name{font-size:12px;color:var(--muted);}
+.owner-id{font-size:10px;color:var(--teal);font-family:monospace;margin-left:2px;}
+.book-price{font-size:1.1rem;font-weight:600;color:var(--amber);font-family:var(--font-display);}
+.price-free{color:var(--green);}
+.book-actions{display:flex;gap:8px;margin-top:.85rem;}
+.btn-exchange{flex:1;padding:9px;background:rgba(46,196,182,0.12);border:1px solid rgba(46,196,182,0.3);color:var(--teal);border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:600;transition:all .2s;}
+.btn-exchange:hover{background:rgba(46,196,182,0.25);}
+.btn-buy{flex:1;padding:9px;background:rgba(232,168,66,0.12);border:1px solid rgba(232,168,66,0.3);color:var(--amber);border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:12px;font-weight:600;transition:all .2s;}
+.btn-buy:hover{background:rgba(232,168,66,0.25);}
+.btn-done{padding:9px 12px;background:rgba(59,178,115,0.15);border:1px solid rgba(59,178,115,0.3);color:var(--green);border-radius:8px;font-size:12px;font-weight:700;cursor:default;display:flex;align-items:center;gap:4px;flex:1;justify-content:center;}
+.mine-badge{font-size:10px;background:rgba(232,168,66,0.15);color:var(--amber);border:1px solid rgba(232,168,66,0.3);padding:3px 8px;border-radius:6px;margin-left:auto;}
+
+/* MY SHELF */
+.my-shelf-empty{text-align:center;padding:3rem;color:var(--muted);}
+.my-shelf-empty .empty-icon{font-size:3rem;margin-bottom:1rem;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--navy2);border:1px solid var(--border2);border-radius:20px;padding:2rem;width:90%;max-width:520px;max-height:90vh;overflow-y:auto;position:relative;animation:modalIn .25s ease;}
+@keyframes modalIn{from{opacity:0;transform:scale(0.95);}to{opacity:1;transform:scale(1);}}
+.modal-title{font-family:var(--font-display);font-size:1.4rem;font-weight:700;margin-bottom:1.5rem;}
+.modal-title span{color:var(--amber);}
+.modal-close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;}
+.modal-close:hover{color:var(--coral);}
+.form-group{margin-bottom:1rem;}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:.4rem;display:block;letter-spacing:.04em;text-transform:uppercase;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.form-select{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;transition:all .2s;appearance:none;}
+.form-select:focus{border-color:var(--amber);}
+.form-select option{background:var(--navy2);}
+.form-textarea{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none;resize:vertical;min-height:80px;transition:all .2s;}
+.form-textarea:focus{border-color:var(--amber);}
+.form-textarea::placeholder{color:var(--muted);}
+.btn-modal-submit{width:100%;padding:12px;background:var(--amber);color:var(--navy);border:none;border-radius:10px;cursor:pointer;font-family:var(--font-body);font-size:14px;font-weight:700;margin-top:.5rem;transition:all .2s;}
+.btn-modal-submit:hover{background:var(--amber2);}
+
+/* EXCHANGE REQUEST MODAL */
+.exchange-modal-info{background:rgba(46,196,182,0.08);border:1px solid rgba(46,196,182,0.2);border-radius:10px;padding:12px;margin-bottom:1.25rem;}
+.exchange-book-title{font-family:var(--font-display);font-size:1rem;font-weight:600;margin-bottom:4px;}
+.exchange-book-owner{font-size:12px;color:var(--muted);}
+.offer-label{font-size:12px;color:var(--muted);margin-bottom:.5rem;display:block;}
+
+/* REQUESTS */
+.requests-list{display:flex;flex-direction:column;gap:1rem;}
+.request-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;display:flex;align-items:center;gap:1rem;transition:all .2s;}
+.request-card:hover{border-color:var(--border2);}
+.req-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.req-pending{background:rgba(232,168,66,0.15);}
+.req-accepted{background:rgba(59,178,115,0.15);}
+.req-declined{background:rgba(232,72,85,0.15);}
+.req-info{flex:1;}
+.req-title{font-weight:600;font-size:14px;margin-bottom:3px;}
+.req-sub{font-size:12px;color:var(--muted);}
+.req-offer{font-size:11px;color:var(--teal);margin-top:3px;}
+.req-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;}
+.status-pending{background:rgba(232,168,66,0.15);color:var(--amber);}
+.status-accepted{background:rgba(59,178,115,0.15);color:var(--green);}
+.status-declined{background:rgba(232,72,85,0.15);color:var(--coral);}
+.req-actions{display:flex;gap:8px;margin-left:auto;}
+.btn-accept{padding:7px 14px;background:rgba(59,178,115,0.15);border:1px solid rgba(59,178,115,0.3);color:var(--green);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-accept:hover{background:rgba(59,178,115,0.3);}
+.btn-decline{padding:7px 14px;background:rgba(232,72,85,0.1);border:1px solid rgba(232,72,85,0.25);color:var(--coral);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-decline:hover{background:rgba(232,72,85,0.2);}
+.req-direction{font-size:10px;padding:3px 8px;border-radius:6px;margin-left:8px;}
+.dir-in{background:rgba(46,196,182,0.12);color:var(--teal);}
+.dir-out{background:rgba(232,168,66,0.12);color:var(--amber);}
+.req-empty{text-align:center;padding:3rem;color:var(--muted);}
+
+/* NOTES */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem;}
+.note-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.25rem;transition:all .25s;}
+.note-card:hover{border-color:var(--border2);transform:translateY(-3px);}
+.note-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;}
+.note-type{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;letter-spacing:.06em;}
+.type-pdf{background:rgba(232,72,85,0.15);color:var(--coral);}
+.type-doc{background:rgba(59,130,246,0.15);color:#60a5fa;}
+.type-ppt{background:rgba(232,168,66,0.15);color:var(--amber);}
+.type-txt{background:rgba(59,178,115,0.15);color:var(--green);}
+.note-size{font-size:11px;color:var(--muted);}
+.note-title{font-family:var(--font-display);font-size:.95rem;font-weight:600;margin-bottom:.3rem;line-height:1.3;}
+.note-subject{font-size:11px;color:var(--teal);font-weight:600;margin-bottom:.5rem;}
+.note-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:.75rem;}
+.note-content-preview{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:.75rem;max-height:80px;overflow:hidden;white-space:pre-wrap;}
+.note-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-bottom:.85rem;}
+.note-uploader{display:flex;align-items:center;gap:6px;}
+.note-date{font-size:10px;}
+.note-actions{display:flex;gap:8px;}
+.btn-view-note{flex:1;padding:8px;background:rgba(46,196,182,0.12);border:1px solid rgba(46,196,182,0.25);color:var(--teal);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-view-note:hover{background:rgba(46,196,182,0.25);}
+.btn-save-note{padding:8px 12px;background:rgba(232,168,66,0.12);border:1px solid rgba(232,168,66,0.25);color:var(--amber);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;}
+.btn-save-note:hover{background:rgba(232,168,66,0.25);}
+.mine-note-badge{font-size:10px;background:rgba(232,168,66,0.15);color:var(--amber);border:1px solid rgba(232,168,66,0.3);padding:2px 7px;border-radius:6px;}
+.btn-delete-note{padding:8px;background:rgba(232,72,85,0.1);border:1px solid rgba(232,72,85,0.2);color:var(--coral);border-radius:8px;cursor:pointer;font-size:12px;transition:all .2s;}
+.btn-delete-note:hover{background:rgba(232,72,85,0.2);}
+
+/* NOTE VIEWER MODAL */
+.note-viewer-content{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;padding:1.25rem;min-height:200px;max-height:400px;overflow-y:auto;font-size:13px;line-height:1.8;color:var(--text);white-space:pre-wrap;margin-bottom:1rem;}
+
+/* VIRTUAL BOOKSHELF */
+.my-books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem;}
+.my-book-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;display:flex;gap:12px;align-items:flex-start;transition:all .2s;}
+.my-book-item:hover{border-color:var(--border2);}
+.book-cover-mini{width:42px;height:56px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.my-book-info{flex:1;}
+.my-book-title{font-family:var(--font-display);font-size:.9rem;font-weight:600;line-height:1.3;margin-bottom:3px;}
+.my-book-author{font-size:11px;color:var(--muted);}
+.my-book-status{font-size:10px;margin-top:6px;display:inline-block;padding:2px 8px;border-radius:20px;}
+.status-available{background:rgba(59,178,115,0.15);color:var(--green);}
+.status-requested{background:rgba(232,168,66,0.15);color:var(--amber);}
+.status-exchanged{background:rgba(46,196,182,0.15);color:var(--teal);}
+.btn-remove-book{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px;transition:color .2s;margin-left:auto;}
+.btn-remove-book:hover{color:var(--coral);}
+
+/* COMMUNITY */
+.community-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem;margin-bottom:2rem;}
+.community-card{border:1px solid var(--border);border-radius:16px;padding:1.5rem;transition:all .25s;}
+.community-card:hover{transform:translateY(-3px);border-color:var(--border2);}
+.cc-blue{background:linear-gradient(135deg,rgba(26,92,255,0.06),rgba(15,29,46,0.8));}
+.cc-teal{background:linear-gradient(135deg,rgba(46,196,182,0.06),rgba(15,29,46,0.8));}
+.cc-amber{background:linear-gradient(135deg,rgba(232,168,66,0.06),rgba(15,29,46,0.8));}
+.cc-coral{background:linear-gradient(135deg,rgba(232,72,85,0.06),rgba(15,29,46,0.8));}
+.comm-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;}
+.comm-emoji{font-size:2rem;}
+.comm-members{font-size:11px;color:var(--muted);}
+.comm-title{font-family:var(--font-display);font-size:1.15rem;font-weight:700;margin-bottom:.35rem;}
+.comm-desc{font-size:13px;color:var(--muted);margin-bottom:.75rem;line-height:1.5;}
+.comm-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem;}
+.comm-tag{background:rgba(255,255,255,0.05);padding:3px 9px;border-radius:6px;font-size:11px;color:var(--muted);}
+.btn-join{padding:9px 20px;border:none;border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:13px;font-weight:700;transition:all .2s;}
+.btn-join-blue{background:rgba(26,92,255,0.2);color:#6b9fff;border:1px solid rgba(26,92,255,0.3);}
+.btn-join-teal{background:rgba(46,196,182,0.15);color:var(--teal);border:1px solid rgba(46,196,182,0.3);}
+.btn-join-amber{background:rgba(232,168,66,0.15);color:var(--amber);border:1px solid rgba(232,168,66,0.3);}
+.btn-join-coral{background:rgba(232,72,85,0.12);color:var(--coral);border:1px solid rgba(232,72,85,0.3);}
+.btn-joined{padding:9px 20px;background:rgba(59,178,115,0.15);border:1px solid rgba(59,178,115,0.3);color:var(--green);border-radius:8px;font-size:13px;font-weight:700;cursor:default;}
+.feed-section{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;}
+.feed-title{font-family:var(--font-display);font-size:1.1rem;font-weight:600;margin-bottom:1rem;}
+.feed-item{display:flex;gap:10px;padding:.75rem 0;border-bottom:1px solid var(--border);}
+.feed-item:last-child{border-bottom:none;}
+.feed-ava{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;}
+.feed-content{flex:1;}
+.feed-user{font-size:13px;font-weight:600;margin-bottom:2px;}
+.feed-text{font-size:12px;color:var(--muted);line-height:1.4;}
+.feed-time{font-size:10px;color:var(--muted);margin-top:4px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--navy2);border:1px solid var(--border2);border-radius:14px;padding:1rem 1.25rem;display:flex;gap:.75rem;align-items:flex-start;min-width:280px;max-width:380px;z-index:9000;transform:translateX(120%);transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 16px 40px rgba(0,0,0,0.4);}
+.toast.show{transform:translateX(0);}
+.toast-icon{font-size:20px;flex-shrink:0;}
+.toast-text{font-size:13px;font-weight:600;}
+.toast-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* SECTION TABS */
+.section-tabs{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap;}
+.tab-btn{padding:8px 16px;background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s;}
+.tab-btn.active{background:rgba(232,168,66,0.12);border-color:var(--amber);color:var(--amber);}
+
+/* USERS ONLINE */
+.users-online{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;}
+.user-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:100px;padding:4px 10px 4px 5px;font-size:12px;color:var(--muted);}
+.user-chip-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+  .form-row{grid-template-columns:1fr;}
+  header{padding:0 1rem;}
+}
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="bg-grid"></div>
+
+<!-- ── AUTH SCREEN ── -->
+<div id="auth-screen">
+  <div class="bg-pattern"></div>
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">📚</div>
+      <div class="auth-logo-text">Peer<span>Shelf</span></div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="auth-form active" id="form-login">
+      <div class="auth-error" id="login-error"></div>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="l-username" placeholder="your_username" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="l-password" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn-full btn-auth" onclick="doLogin()">Sign In →</button>
+      <div class="auth-divider">or continue with</div>
+      <button class="btn-full btn-google" onclick="doGoogleLogin()">
+        <div class="google-icon">G</div>
+        Continue with Google
+      </button>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="auth-form" id="form-register">
+      <div class="auth-error" id="reg-error"></div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input class="form-input" id="r-name" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input class="form-input" id="r-username" placeholder="john_doe" oninput="previewUID(this.value)">
+        <div class="uid-preview" id="uid-preview"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-input" id="r-email" placeholder="john@college.edu" type="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="r-password" type="password" placeholder="min 6 chars">
+      </div>
+      <div class="form-group">
+        <label class="form-label">College / University</label>
+        <input class="form-input" id="r-college" placeholder="e.g. MIT, IIT Bombay">
+      </div>
+      <button class="btn-full btn-auth" onclick="doRegister()">Create Account →</button>
+      <div class="auth-divider">or continue with</div>
+      <button class="btn-full btn-google" onclick="doGoogleLogin()">
+        <div class="google-icon">G</div>
+        Sign up with Google
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="main-app" style="display:none;">
+  <header>
+    <a class="logo" href="#">
+      <div class="logo-icon">📚</div>
+      <div class="logo-text">Peer<span>Shelf</span></div>
+    </a>
+    <div class="header-right">
+      <div class="user-pill" onclick="switchPage('myshelf')">
+        <div class="user-avatar" id="hdr-avatar">?</div>
+        <div class="user-pill-info">
+          <div class="user-pill-name" id="hdr-name">User</div>
+          <div class="user-pill-id" id="hdr-uid">ID: —</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <nav class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Navigation</div>
+        <div class="nav-item active" onclick="switchPage('bookshelf',this)"><span class="nav-icon">📖</span>Book Exchange<span class="nav-badge" id="new-books-badge" style="display:none">New</span></div>
+        <div class="nav-item" onclick="switchPage('requests',this)"><span class="nav-icon">🔄</span>My Requests<span class="nav-badge" id="req-badge" style="display:none">0</span></div>
+        <div class="nav-item" onclick="switchPage('notes',this)"><span class="nav-icon">📝</span>Shared Notes</div>
+        <div class="nav-item" onclick="switchPage('myshelf',this)"><span class="nav-icon">🗄️</span>My Shelf</div>
+        <div class="nav-item" onclick="switchPage('community',this)"><span class="nav-icon">👥</span>Community</div>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <button class="sidebar-add-btn" onclick="openModal('book')">＋ List a Book</button>
+        <br>
+        <button class="sidebar-add-btn" style="margin-top:.5rem;background:linear-gradient(135deg,var(--teal),#1e90c0);" onclick="openModal('note')">＋ Share a Note</button>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Your ID</div>
+        <div class="my-id-box">
+          <div class="my-id-label">Share this with peers</div>
+          <div class="my-id-val" id="sidebar-uid">—</div>
+        </div>
+      </div>
+    </nav>
+
+    <main>
+      <!-- BOOKSHELF PAGE -->
+      <div class="page active" id="page-bookshelf">
+        <div class="page-header">
+          <div class="page-title">Book <span>Exchange</span></div>
+          <div class="page-subtitle">Browse and request academic books from your peers</div>
+        </div>
+        <div class="stats-row" id="books-stats"></div>
+        <div class="search-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" id="book-search" placeholder="Search title, author, subject…" oninput="renderBooks()">
+          </div>
+          <button class="filter-btn active" id="f-all" onclick="setFilter('all',this)">All</button>
+          <button class="filter-btn" id="f-exchange" onclick="setFilter('exchange',this)">Exchange</button>
+          <button class="filter-btn" id="f-sale" onclick="setFilter('sale',this)">For Sale</button>
+          <button class="filter-btn" id="f-free" onclick="setFilter('free',this)">Free</button>
+        </div>
+        <div class="books-grid" id="books-grid"></div>
+      </div>
+
+      <!-- REQUESTS PAGE -->
+      <div class="page" id="page-requests">
+        <div class="page-header">
+          <div class="page-title">My <span>Requests</span></div>
+          <div class="page-subtitle">Manage incoming and outgoing exchange requests</div>
+        </div>
+        <div class="section-tabs">
+          <button class="tab-btn active" onclick="setReqTab('all',this)">All</button>
+          <button class="tab-btn" onclick="setReqTab('incoming',this)">Incoming</button>
+          <button class="tab-btn" onclick="setReqTab('outgoing',this)">Outgoing</button>
+        </div>
+        <div class="requests-list" id="requests-list"></div>
+      </div>
+
+      <!-- NOTES PAGE -->
+      <div class="page" id="page-notes">
+        <div class="page-header">
+          <div class="page-title">Shared <span>Notes</span></div>
+          <div class="page-subtitle">Academic notes shared by the community</div>
+        </div>
+        <div class="search-bar">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input class="search-input" id="notes-search" placeholder="Search notes, subjects…" oninput="renderNotes()">
+          </div>
+        </div>
+        <div class="notes-grid" id="notes-grid"></div>
+      </div>
+
+      <!-- MY SHELF PAGE -->
+      <div class="page" id="page-myshelf">
+        <div class="page-header">
+          <div class="page-title">My <span>Shelf</span></div>
+          <div class="page-subtitle">Books you've listed and notes you've shared</div>
+        </div>
+        <div class="section-tabs" style="margin-bottom:1.5rem;">
+          <button class="tab-btn active" onclick="setShelfTab('books',this)">My Books</button>
+          <button class="tab-btn" onclick="setShelfTab('notes',this)">My Notes</button>
+          <button class="tab-btn" onclick="setShelfTab('saved',this)">Saved Notes</button>
+        </div>
+        <div id="shelf-books"></div>
+        <div id="shelf-notes" style="display:none;"></div>
+        <div id="shelf-saved" style="display:none;"></div>
+      </div>
+
+      <!-- COMMUNITY PAGE -->
+      <div class="page" id="page-community">
+        <div class="page-header">
+          <div class="page-title">Community <span>Hub</span></div>
+          <div class="page-subtitle">Join subject communities and stay connected</div>
+        </div>
+        <div class="page-subtitle" style="margin-bottom:1rem;font-size:13px;">👥 Online now:</div>
+        <div class="users-online" id="users-online"></div>
+        <div class="community-grid" id="community-grid"></div>
+        <div class="feed-section">
+          <div class="feed-title">📡 Live Activity Feed</div>
+          <div id="feed-list"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ── ADD BOOK MODAL ── -->
+<div class="modal-overlay" id="modal-book" onclick="closeModalOutside(event,'book')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('book')">✕</button>
+    <div class="modal-title">List a <span>Book</span></div>
+    <div class="form-group">
+      <label class="form-label">Book Title *</label>
+      <input class="form-input" id="f-title" placeholder="e.g. Introduction to Algorithms">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Author *</label>
+        <input class="form-input" id="f-author" placeholder="e.g. Cormen et al.">
+      </div>
+      <div class="form-group">
+        <label class="form-label">ISBN</label>
+        <input class="form-input" id="f-isbn" placeholder="978-…">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Condition</label>
+        <select class="form-select" id="f-condition">
+          <option value="new">New</option>
+          <option value="good" selected>Good</option>
+          <option value="fair">Fair</option>
+          <option value="poor">Poor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Subject</label>
+        <select class="form-select" id="f-subject">
+          <option>Computer Science</option>
+          <option>Mathematics</option>
+          <option>Physics</option>
+          <option>Chemistry</option>
+          <option>Electronics</option>
+          <option>Mechanical</option>
+          <option>Civil</option>
+          <option>Economics</option>
+          <option>Management</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-select" id="f-type" onchange="togglePrice(this.value)">
+          <option value="exchange">For Exchange</option>
+          <option value="sale">For Sale</option>
+          <option value="free">Free / Donate</option>
+        </select>
+      </div>
+      <div class="form-group" id="price-group">
+        <label class="form-label">Price (₹)</label>
+        <input class="form-input" id="f-price" type="number" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optional)</label>
+      <textarea class="form-textarea" id="f-desc" placeholder="Edition, any notes about the book…"></textarea>
+    </div>
+    <button class="btn-modal-submit" onclick="addBook()">📚 List Book</button>
+  </div>
+</div>
+
+<!-- ── ADD NOTE MODAL ── -->
+<div class="modal-overlay" id="modal-note" onclick="closeModalOutside(event,'note')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('note')">✕</button>
+    <div class="modal-title">Share a <span>Note</span></div>
+    <div class="form-group">
+      <label class="form-label">Note Title *</label>
+      <input class="form-input" id="n-title" placeholder="e.g. Data Structures Cheat Sheet">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Subject *</label>
+        <select class="form-select" id="n-subject">
+          <option>Computer Science</option>
+          <option>Mathematics</option>
+          <option>Physics</option>
+          <option>Chemistry</option>
+          <option>Electronics</option>
+          <option>Mechanical</option>
+          <option>Civil</option>
+          <option>Economics</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-select" id="n-type">
+          <option>PDF</option>
+          <option>DOCX</option>
+          <option>TXT</option>
+          <option>PPT</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Brief Description</label>
+      <input class="form-input" id="n-desc" placeholder="What does this cover?">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Note Content * (paste or type your notes here)</label>
+      <textarea class="form-textarea" id="n-content" style="min-height:140px;" placeholder="Type or paste your full note content here…&#10;&#10;This will be visible to all students when they click 'View Note'."></textarea>
+    </div>
+    <button class="btn-modal-submit" style="background:var(--teal);color:var(--navy);" onclick="addNote()">📝 Share Note</button>
+  </div>
+</div>
+
+<!-- ── EXCHANGE REQUEST MODAL ── -->
+<div class="modal-overlay" id="modal-exchange" onclick="closeModalOutside(event,'exchange')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('exchange')">✕</button>
+    <div class="modal-title">Request <span>Exchange</span></div>
+    <div class="exchange-modal-info" id="exchange-book-info"></div>
+    <div class="form-group">
+      <label class="form-label offer-label">Your Offer Book (optional — what you'll give in return)</label>
+      <select class="form-select" id="offer-book-select">
+        <option value="">— No offer / Just request —</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message to Owner</label>
+      <textarea class="form-textarea" id="exchange-message" placeholder="Hi! I'd love to exchange this book…"></textarea>
+    </div>
+    <button class="btn-modal-submit" onclick="submitExchangeRequest()">🤝 Send Request</button>
+  </div>
+</div>
+
+<!-- ── NOTE VIEWER MODAL ── -->
+<div class="modal-overlay" id="modal-viewer" onclick="closeModalOutside(event,'viewer')">
+  <div class="modal" style="max-width:600px;">
+    <button class="modal-close" onclick="closeModal('viewer')">✕</button>
+    <div class="modal-title" id="viewer-title">Note <span>Viewer</span></div>
+    <div class="note-viewer-content" id="viewer-content"></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-modal-submit" style="background:var(--teal);color:var(--navy);" onclick="saveCurrentNote()">💾 Save to My Shelf</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">✅</div>
+  <div><div class="toast-text" id="toast-text"></div><div class="toast-sub" id="toast-sub"></div></div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  CONSTANTS & VALIDATION
+// ════════════════════════════════════════
+const DB_KEY = 'peershelf_db_v3';
+const MIN_PASSWORD_LENGTH = 6;
+const MAX_TITLE_LENGTH = 200;
+const MAX_DESC_LENGTH = 1000;
+const MAX_MESSAGE_LENGTH = 500;
+const TOAST_DURATION = 3500;
+
+// ════════════════════════════════════════
+//  UTILITY FUNCTIONS
+// ════════════════════════════════════════
+
+/**
+ * Sanitize HTML to prevent XSS attacks
+ * @param {string} str - Input string
+ * @returns {string} Escaped string
+ */
+function escapeHTML(str) {
+  if (!str || typeof str !== 'string') return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/**
+ * Validate email format
+ * @param {string} email - Email to validate
+ * @returns {boolean} True if valid
+ */
+function isValidEmail(email) {
+  if (!email || typeof email !== 'string') return false;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return emailRegex.test(email) && email.length <= 100;
+}
+
+/**
+ * Validate username format
+ * @param {string} username - Username to validate
+ * @returns {boolean} True if valid
+ */
+function isValidUsername(username) {
+  if (!username || typeof username !== 'string') return false;
+  return username.length >= 3 && username.length <= 50 && /^[a-zA-Z0-9_-]+$/.test(username);
+}
+
+/**
+ * Trim and sanitize text input
+ * @param {string} text - Text to sanitize
+ * @param {number} maxLength - Maximum length
+ * @returns {string} Sanitized text
+ */
+function sanitizeInput(text, maxLength = 500) {
+  if (!text || typeof text !== 'string') return '';
+  return text.trim().substring(0, maxLength);
+}
+
+/**
+ * Validate object structure
+ * @param {object} obj - Object to validate
+ * @param {array} requiredKeys - Required keys
+ * @returns {boolean} True if valid
+ */
+function isValidObject(obj, requiredKeys = []) {
+  if (!obj || typeof obj !== 'object') return false;
+  return requiredKeys.every(key => key in obj && obj[key] !== null && obj[key] !== undefined);
+}
+
+// ════════════════════════════════════════
+//  STORAGE HELPERS  (simulates shared DB via localStorage)
+// ════════════════════════════════════════
+
+function loadDB(){
+  try{
+    const data = localStorage.getItem(DB_KEY);
+    if (!data) return defaultDB();
+    const parsed = JSON.parse(data);
+    // Validate DB structure
+    if (isValidObject(parsed, ['users', 'books', 'notes', 'requests'])) {
+      return parsed;
+    }
+    console.warn('Invalid DB structure, using defaults');
+    return defaultDB();
+  } catch(e){
+    console.error('Error loading DB:', e);
+    return defaultDB();
+  }
+}
+
+function saveDB(db){
+  try{
+    if (!isValidObject(db, ['users', 'books', 'notes', 'requests'])) {
+      console.error('Invalid DB structure, not saving');
+      return false;
+    }
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    return true;
+  } catch(e){
+    console.error('Error saving DB:', e);
+    showToast('⚠️', 'Storage Error', 'Could not save changes');
+    return false;
+  }
+}
+
+function defaultDB(){
+  return {
+    users: {
+      "PS-001": { uid:"PS-001", name:"Priya Sharma", username:"priya_s", email:"priya@college.edu", password:"demo123", college:"IIT Bombay", avatar:"PS", color:"#e84855", joined: Date.now()-86400000*5 },
+      "PS-002": { uid:"PS-002", name:"Rahul Mehra", username:"rahul_m", email:"rahul@college.edu", password:"demo123", college:"NIT Surat", avatar:"RM", color:"#2ec4b6", joined: Date.now()-86400000*3 },
+      "PS-003": { uid:"PS-003", name:"Ananya Joshi", username:"ananya_j", email:"ananya@college.edu", password:"demo123", college:"VJTI Mumbai", avatar:"AJ", color:"#8b5cf6", joined: Date.now()-86400000*2 },
+      "PS-004": { uid:"PS-004", name:"Ketan Patil", username:"ketan_p", email:"ketan@college.edu", password:"demo123", college:"COEP Pune", avatar:"KP", color:"#e8a842", joined: Date.now()-86400000 },
+      "PS-005": { uid:"PS-005", name:"Sneha Rao", username:"sneha_r", email:"sneha@college.edu", password:"demo123", college:"BITS Pilani", avatar:"SR", color:"#3bb273", joined: Date.now()-3600000 }
+    },
+    books: [
+      { id:"b1", title:"Introduction to Algorithms", author:"Cormen, Leiserson, Rivest, Stein", subject:"Computer Science", condition:"good", type:"exchange", price:0, ownerId:"PS-001", desc:"3rd Edition. Excellent condition, some highlighting in Ch.1-3.", spine:"spine-blue", addedAt:Date.now()-86400000*4 },
+      { id:"b2", title:"Engineering Mathematics Vol. II", author:"H.K. Dass", subject:"Mathematics", condition:"fair", type:"sale", price:250, ownerId:"PS-002", desc:"2022 edition. Minor pen marks.", spine:"spine-amber", addedAt:Date.now()-86400000*3 },
+      { id:"b3", title:"Signals and Systems", author:"Oppenheim & Willsky", subject:"Electronics", condition:"new", type:"exchange", price:0, ownerId:"PS-003", desc:"Barely used. Perfect condition.", spine:"spine-teal", addedAt:Date.now()-86400000*2 },
+      { id:"b4", title:"Operating System Concepts", author:"Silberschatz, Galvin, Gagne", subject:"Computer Science", condition:"good", type:"free", price:0, ownerId:"PS-004", desc:"Donating after exams. 9th edition.", spine:"spine-green", addedAt:Date.now()-86400000 },
+      { id:"b5", title:"University Physics", author:"Young & Freedman", subject:"Physics", condition:"good", type:"exchange", price:0, ownerId:"PS-005", desc:"14th edition. Complete.", spine:"spine-coral", addedAt:Date.now()-7200000 },
+      { id:"b6", title:"Computer Networks", author:"Tanenbaum", subject:"Computer Science", condition:"fair", type:"sale", price:320, ownerId:"PS-001", desc:"5th edition. Good condition.", spine:"spine-purple", addedAt:Date.now()-3600000 }
+    ],
+    notes: [
+      { id:"n1", title:"Data Structures Cheat Sheet", subject:"Computer Science", type:"PDF", desc:"Quick reference for arrays, linked lists, trees, graphs with Big-O complexities.", content:"DATA STRUCTURES CHEAT SHEET\n═══════════════════════════\n\n1. ARRAYS\n   - Access: O(1)\n   - Search: O(n)\n   - Insert: O(n)\n   - Delete: O(n)\n\n2. LINKED LISTS\n   - Access: O(n)\n   - Search: O(n)\n   - Insert: O(1)\n   - Delete: O(1)\n\n3. BINARY SEARCH TREE\n   - Average: O(log n) for all operations\n   - Worst case: O(n) if unbalanced\n\n4. HASH TABLE\n   - Search, Insert, Delete: O(1) average\n   - Worst case: O(n)\n\n5. HEAPS\n   - Min/Max access: O(1)\n   - Insert: O(log n)\n   - Delete: O(log n)\n\n6. GRAPHS\n   - BFS/DFS: O(V + E)\n   - Dijkstra: O((V + E) log V)\n   - Bellman-Ford: O(VE)", uploaderId:"PS-001", addedAt:Date.now()-86400000*4 },
+      { id:"n2", title:"Laplace Transform Notes", subject:"Mathematics", type:"DOCX", desc:"Complete Laplace transform table and solved examples.", content:"LAPLACE TRANSFORMS\n══════════════════\n\nDefinition:\nL{f(t)} = ∫₀^∞ e^(-st) f(t) dt\n\nCommon Transforms:\n• L{1} = 1/s\n• L{t} = 1/s²\n• L{tⁿ} = n!/s^(n+1)\n• L{e^(at)} = 1/(s-a)\n• L{sin(at)} = a/(s²+a²)\n• L{cos(at)} = s/(s²+a²)\n\nProperties:\n• Linearity: L{af(t)+bg(t)} = aF(s)+bG(s)\n• Time Shifting: L{f(t-a)u(t-a)} = e^(-as)F(s)\n• Frequency Shifting: L{e^(at)f(t)} = F(s-a)\n• Convolution: L{f*g} = F(s)·G(s)\n\nInverse Laplace:\nUsed to go from frequency domain back to time domain.", uploaderId:"PS-002", addedAt:Date.now()-86400000*3 },
+      { id:"n3", title:"OS Scheduling Algorithms", subject:"Computer Science", type:"TXT", desc:"FCFS, SJF, Round Robin, Priority scheduling with examples.", content:"OS SCHEDULING ALGORITHMS\n═══════════════════════\n\n1. FCFS (First Come First Serve)\n   - Non-preemptive\n   - Simple but convoy effect\n   - Avg waiting time can be large\n\n2. SJF (Shortest Job First)\n   - Optimal average waiting time\n   - Can cause starvation\n   - Preemptive version = SRTF\n\n3. ROUND ROBIN\n   - Preemptive, fixed time quantum\n   - Good for time-sharing\n   - Performance depends on quantum\n\n4. PRIORITY SCHEDULING\n   - Lower number = higher priority\n   - Can cause starvation\n   - Aging solves starvation\n\nGantt Chart Example (RR, q=2):\nProcesses: P1(6), P2(4), P3(2)\n|P1|P2|P3|P1|P2|P1|\n0  2  4  6  8  10 12", uploaderId:"PS-003", addedAt:Date.now()-86400000*2 }
+    ],
+    requests: [],
+    feed: [
+      { uid:"PS-005", text:"Shared 'University Physics' for exchange — free!", time:"2h ago", type:"book" },
+      { uid:"PS-004", text:"Donated 'OS Concepts' — grab it for free!", time:"4h ago", type:"book" },
+      { uid:"PS-002", text:"Uploaded Laplace Transform notes — check them out!", time:"1d ago", type:"note" }
+    ],
+    communities: [
+      { id:1, name:"Computer Science Hub", emoji:"💻", desc:"Algorithms, DSA, OS, Networks, DBMS resources and discussions.", tags:["DSA","OS","Networks","DBMS"], color:"cc-blue", btnClass:"btn-join-blue", members:34, joined:[] },
+      { id:2, name:"Mathematics Circle", emoji:"📐", desc:"Engineering Math, Calculus, Linear Algebra problem solving.", tags:["Calculus","Algebra","Transforms"], color:"cc-teal", btnClass:"btn-join-teal", members:22, joined:[] },
+      { id:3, name:"Electronics & Circuits", emoji:"⚡", desc:"Signals, Circuits, Embedded Systems and VLSI design.", tags:["Signals","Circuits","VLSI"], color:"cc-amber", btnClass:"btn-join-amber", members:18, joined:[] },
+      { id:4, name:"Physics Squad", emoji:"🔭", desc:"University Physics, Quantum Mechanics and Modern Physics.", tags:["Mechanics","Quantum","Optics"], color:"cc-coral", btnClass:"btn-join-coral", members:15, joined:[] }
+    ],
+    savedNotes: {}  // userId -> [noteIds]
+  };
+}
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let db = loadDB();
+let currentUser = null;
+let bookFilter = 'all';
+let reqTab = 'all';
+let pendingExchangeBookId = null;
+let pendingViewNoteId = null;
+let shelfTab = 'books';
+
+// ════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════
+function switchAuthTab(tab){
+  document.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.auth-form').forEach(f=>f.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('form-'+tab).classList.add('active');
+}
+
+function previewUID(username){
+  const p = document.getElementById('uid-preview');
+  if(username.length>=3){
+    const initials = username.replace(/[^a-zA-Z]/g,'').substring(0,2).toUpperCase();
+    const num = String(Object.keys(db.users).length+1).padStart(3,'0');
+    p.textContent = `Your User ID will be: PS-${num} (initials: ${initials})`;
+    p.style.display='block';
+  } else { p.style.display='none'; }
+}
+
+function generateUID(){
+  const num = String(Object.keys(db.users).length+1).padStart(3,'0');
+  return `PS-${num}`;
+}
+
+function doLogin(){
+  const usernameInput = document.getElementById('l-username');
+  const passwordInput = document.getElementById('l-password');
+  const err = document.getElementById('login-error');
+  err.classList.remove('show');
+
+  if (!usernameInput || !passwordInput) {
+    console.error('Login form elements not found');
+    return;
+  }
+
+  const username = sanitizeInput(usernameInput.value, 50).toLowerCase();
+  const password = passwordInput.value;
+
+  if (!username || !password) {
+    err.textContent = 'Please enter username and password.';
+    err.classList.add('show');
+    return;
+  }
+
+  const user = Object.values(db.users).find(u => u.username === username && u.password === password);
+  if (!user) {
+    err.textContent = 'Invalid username or password.';
+    err.classList.add('show');
+    return;
+  }
+  loginUser(user);
+}
+
+function doRegister(){
+  const nameInput = document.getElementById('r-name');
+  const usernameInput = document.getElementById('r-username');
+  const emailInput = document.getElementById('r-email');
+  const passwordInput = document.getElementById('r-password');
+  const collegeInput = document.getElementById('r-college');
+  const err = document.getElementById('reg-error');
+  err.classList.remove('show');
+
+  if (!nameInput || !usernameInput || !emailInput || !passwordInput || !collegeInput) {
+    console.error('Register form elements not found');
+    return;
+  }
+
+  const name = sanitizeInput(nameInput.value, 100);
+  const username = sanitizeInput(usernameInput.value, 50).toLowerCase().replace(/\s+/g, '_');
+  const email = sanitizeInput(emailInput.value, 100).toLowerCase();
+  const password = passwordInput.value;
+  const college = sanitizeInput(collegeInput.value, 100);
+
+  // Validation
+  if (!name || !username || !email || !password) {
+    err.textContent = 'Please fill all required fields.';
+    err.classList.add('show');
+    return;
+  }
+
+  if (!isValidUsername(username)) {
+    err.textContent = 'Username must be 3-50 characters (letters, numbers, _ and - only).';
+    err.classList.add('show');
+    return;
+  }
+
+  if (!isValidEmail(email)) {
+    err.textContent = 'Please enter a valid email address.';
+    err.classList.add('show');
+    return;
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    err.textContent = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    err.classList.add('show');
+    return;
+  }
+
+  if (Object.values(db.users).find(u => u.username === username)) {
+    err.textContent = 'Username already taken. Please choose another.';
+    err.classList.add('show');
+    return;
+  }
+
+  const uid = generateUID();
+  const initials = name.split(' ').map(w => w[0] || '').join('').substring(0, 2).toUpperCase() || 'U';
+  const colors = ['#e84855', '#2ec4b6', '#8b5cf6', '#e8a842', '#3bb273', '#1a5cff', '#f97316'];
+  const color = colors[Object.keys(db.users).length % colors.length];
+
+  const user = {
+    uid,
+    name,
+    username,
+    email,
+    password,
+    college: college || 'Unknown',
+    avatar: initials,
+    color,
+    joined: Date.now()
+  };
+
+  db.users[uid] = user;
+  db.feed.unshift({
+    uid,
+    text: `${escapeHTML(name)} joined PeerShelf! Welcome 🎉`,
+    time: 'Just now',
+    type: 'join'
+  });
+
+  if (!saveDB(db)) {
+    err.textContent = 'Registration failed. Please try again.';
+    err.classList.add('show');
+    return;
+  }
+
+  loginUser(user);
+}
+
+function doGoogleLogin(){
+  // Show confirmation before logging in with Google
+  const confirmed = confirm('You will be logged in with Google.\n\nClick OK to continue with Gmail/Google account.\n\nIf you want to use a different account, click Cancel.');
+
+  if (!confirmed) {
+    showToast('⚠️', 'Login Cancelled', 'Google login was cancelled');
+    return;
+  }
+
+  // Simulate Google login — picks a random demo user or creates one
+  const googleNames = ["Alex Kumar","Sam Verma","Jordan Singh","Casey Nair","Riley Patel"];
+  const gName = googleNames[Math.floor(Math.random()*googleNames.length)];
+  const gUsername = gName.toLowerCase().replace(' ','_')+'_g';
+  const existing = Object.values(db.users).find(u=>u.username===gUsername);
+  
+  if(existing){ 
+    showToast('👤', 'Welcome Back!', 'Logged in as ' + existing.name);
+    loginUser(existing); 
+    return; 
+  }
+  
+  const uid = generateUID();
+  const initials = gName.split(' ').map(w=>w[0]).join('').toUpperCase();
+  const user = { uid, name:gName+' (Google)', username:gUsername, email:gUsername+'@gmail.com', password:'google_oauth', college:'Google Account', avatar:initials, color:'#4285f4', joined:Date.now() };
+  db.users[uid] = user;
+  db.feed.unshift({ uid, text:`${gName} joined via Google!`, time:'Just now', type:'join' });
+  
+  if(!saveDB(db)){
+    showToast('⚠️', 'Login Failed', 'Could not save user data');
+    return;
+  }
+  
+  showToast('✅', 'Account Created!', 'Welcome ' + gName + '!');
+  loginUser(user);
+}
+
+function loginUser(user){
+  currentUser = user;
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  document.getElementById('hdr-name').textContent = user.name;
+  document.getElementById('hdr-uid').textContent = 'ID: '+user.uid;
+  document.getElementById('hdr-avatar').textContent = user.avatar;
+  document.getElementById('hdr-avatar').style.background = user.color;
+  document.getElementById('sidebar-uid').textContent = user.uid;
+  initApp();
+}
+
+function doLogout(){
+  currentUser = null;
+  document.getElementById('auth-screen').style.display='flex';
+  document.getElementById('main-app').style.display='none';
+}
+
+// ════════════════════════════════════════
+//  APP INIT
+// ════════════════════════════════════════
+function initApp(){
+  db = loadDB();
+  renderBooks();
+  renderRequests();
+  renderNotes();
+  renderMyShelf();
+  renderCommunity();
+  updateReqBadge();
+}
+
+// ════════════════════════════════════════
+//  BOOKS
+// ════════════════════════════════════════
+const spines = ['spine-blue','spine-amber','spine-teal','spine-coral','spine-green','spine-purple'];
+const avatarColors = ['#e84855','#2ec4b6','#8b5cf6','#e8a842','#3bb273','#1a5cff'];
+
+function getAvatarColor(uid){
+  const user = db.users[uid];
+  return user ? user.color : '#8fa3b8';
+}
+
+function getCondClass(c){ return {new:'cond-new',good:'cond-good',fair:'cond-fair',poor:'cond-poor'}[c]||'cond-good'; }
+
+function setFilter(f, el){
+  bookFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderBooks();
+}
+
+function renderBooks(){
+  db = loadDB();
+  const grid = document.getElementById('books-grid');
+  if (!grid) {
+    console.error('Books grid element not found');
+    return;
+  }
+
+  const searchEl = document.getElementById('book-search');
+  const search = (searchEl ? searchEl.value : '').toLowerCase();
+  let filtered = (Array.isArray(db.books) ? db.books : []).filter(b => {
+    if (!b || typeof b !== 'object') return false;
+    if (bookFilter !== 'all' && b.type !== bookFilter) return false;
+    if (search && !(
+      (b.title && b.title.toLowerCase().includes(search)) ||
+      (b.author && b.author.toLowerCase().includes(search)) ||
+      (b.subject && b.subject.toLowerCase().includes(search))
+    )) return false;
+    return true;
+  });
+
+  if (!filtered.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted);">No books found. Be the first to list one! 📚</div>';
+    return;
+  }
+
+  const myPendingBookIds = new Set(
+    (Array.isArray(db.requests) ? db.requests : [])
+      .filter(r => r && r.fromId === currentUser?.uid && r.status === 'pending')
+      .map(r => r.bookId)
+  );
+
+  grid.innerHTML = filtered.map(b => {
+    if (!b || !b.id || !b.ownerId) return '';
+
+    const owner = db.users?.[b.ownerId] || { name: 'Unknown', avatar: '?', color: '#8fa3b8', uid: '?' };
+    const isOwner = b.ownerId === currentUser?.uid;
+    const requested = myPendingBookIds.has(b.id);
+    const spine = b.spine || spines[parseInt(b.id.replace(/\D/g, '') || 0) % spines.length];
+
+    let priceHtml = '';
+    if (b.type === 'free') {
+      priceHtml = '<span class="price-free">Free ✓</span>';
+    } else if (b.type === 'exchange') {
+      priceHtml = '<span style="color:var(--teal)">Exchange</span>';
+    } else if (b.type === 'sale' && typeof b.price === 'number') {
+      priceHtml = `<span class="book-price">₹${Math.max(0, b.price).toFixed(0)}</span>`;
+    }
+
+    let actions = '';
+    if (isOwner) {
+      actions = `<span class="mine-badge">Your Book</span><button style="padding:9px 12px;background:rgba(232,72,85,0.12);border:1px solid rgba(232,72,85,0.25);color:var(--coral);border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;" data-action="remove-book" data-id="${b.id}">Remove</button>`;
+    } else if (requested) {
+      actions = '<div class="btn-done">⌛ Request Sent</div>';
+    } else if (b.type === 'exchange') {
+      actions = `<button class="btn-exchange" data-action="open-exchange" data-id="${b.id}">🔄 Request Exchange</button>`;
+    } else if (b.type === 'sale') {
+      actions = `<button class="btn-buy" data-action="open-exchange" data-id="${b.id}">🛍 Request to Buy</button>`;
+    } else {
+      actions = `<button class="btn-exchange" data-action="open-exchange" data-id="${b.id}">🎁 Request Free Copy</button>`;
+    }
+
+    return `
+    <div class="book-card">
+      <div class="book-spine ${spine}"></div>
+      <div class="book-card-body">
+        <span class="book-condition ${getCondClass(b.condition || 'good')}">${escapeHTML(b.condition || 'good')}</span>
+        <div class="book-title">${escapeHTML(b.title || '')}</div>
+        <div class="book-author">${escapeHTML(b.author || '')}</div>
+        <div class="book-meta"><span class="book-tag">${escapeHTML(b.subject || 'General')}</span>${b.isbn ? `<span class="book-tag">ISBN: ${escapeHTML(b.isbn)}</span>` : ''}</div>
+        ${b.desc ? `<div style="font-size:11px;color:var(--muted);margin-bottom:.6rem;line-height:1.4;">${escapeHTML(b.desc)}</div>` : ''}
+        <div class="book-owner">
+          <div class="owner-avatar" style="background:${owner.color}">${escapeHTML(owner.avatar)}</div>
+          <span class="owner-name">${escapeHTML(owner.name)}</span>
+          <span class="owner-id">#${escapeHTML(owner.uid)}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">${priceHtml}</div>
+        <div class="book-actions">${actions}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Stats
+  const total = (Array.isArray(db.books) ? db.books : []).length;
+  const forExchange = (Array.isArray(db.books) ? db.books : []).filter(b => b && b.type === 'exchange').length;
+  const forFree = (Array.isArray(db.books) ? db.books : []).filter(b => b && b.type === 'free').length;
+  const users = new Set((Array.isArray(db.books) ? db.books : []).map(b => b?.ownerId).filter(Boolean)).size;
+
+  const statsEl = document.getElementById('books-stats');
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-value">${total}</div><div class="stat-label"><span class="stat-indicator ind-green"></span>Total Books</div></div>
+      <div class="stat-card"><div class="stat-value">${forExchange}</div><div class="stat-label"><span class="stat-indicator ind-teal"></span>For Exchange</div></div>
+      <div class="stat-card"><div class="stat-value">${forFree}</div><div class="stat-label"><span class="stat-indicator ind-amber"></span>Free / Donate</div></div>
+      <div class="stat-card"><div class="stat-value">${users}</div><div class="stat-label"><span class="stat-indicator ind-coral"></span>Active Users</div></div>`;
+  }
+
+  // Attach event delegation listeners
+  attachBookEventListeners(grid);
+}
+
+function addBook(){
+  const titleEl = document.getElementById('f-title');
+  const authorEl = document.getElementById('f-author');
+  const isbnEl = document.getElementById('f-isbn');
+  const conditionEl = document.getElementById('f-condition');
+  const subjectEl = document.getElementById('f-subject');
+  const typeEl = document.getElementById('f-type');
+  const priceEl = document.getElementById('f-price');
+  const descEl = document.getElementById('f-desc');
+
+  if (!titleEl || !authorEl || !isbnEl || !conditionEl || !subjectEl || !typeEl || !priceEl || !descEl) {
+    showToast('⚠️', 'Form Error', 'Required form elements not found');
+    return;
+  }
+
+  const title = sanitizeInput(titleEl.value, MAX_TITLE_LENGTH);
+  const author = sanitizeInput(authorEl.value, MAX_TITLE_LENGTH);
+  const isbn = sanitizeInput(isbnEl.value, 20);
+  const condition = conditionEl.value;
+  const subject = subjectEl.value;
+  const type = typeEl.value;
+  const price = Math.max(0, parseFloat(priceEl.value) || 0);
+  const desc = sanitizeInput(descEl.value, MAX_DESC_LENGTH);
+
+  if (!title || !author) {
+    showToast('⚠️', 'Missing fields', 'Title and author are required');
+    return;
+  }
+
+  if (!['exchange', 'sale', 'free'].includes(type)) {
+    showToast('⚠️', 'Invalid type', 'Please select a valid book type');
+    return;
+  }
+
+  if (type === 'sale' && (price < 0 || price > 100000)) {
+    showToast('⚠️', 'Invalid price', 'Price must be between 0 and 100000');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('⚠️', 'Not logged in', 'Please log in first');
+    return;
+  }
+
+  const id = 'b' + Date.now();
+  const spine = spines[db.books.length % spines.length];
+
+  db.books.unshift({
+    id,
+    title,
+    author,
+    isbn,
+    condition,
+    subject,
+    type,
+    price,
+    desc,
+    ownerId: currentUser.uid,
+    spine,
+    addedAt: Date.now()
+  });
+
+  db.feed.unshift({
+    uid: currentUser.uid,
+    text: `Listed "${escapeHTML(title)}" for ${type}`,
+    time: 'Just now',
+    type: 'book'
+  });
+
+  if (!saveDB(db)) {
+    showToast('⚠️', 'Save failed', 'Could not save the book');
+    return;
+  }
+
+  // Clear form
+  titleEl.value = '';
+  authorEl.value = '';
+  isbnEl.value = '';
+  priceEl.value = '';
+  descEl.value = '';
+
+  closeModal('book');
+  renderBooks();
+  switchPage('bookshelf');
+  showToast('📚', 'Book listed!', `"${title}" is now visible to your peers`);
+}
+
+/**
+ * Event delegation handler for book actions
+ */
+function attachBookEventListeners(container) {
+  if (!container) return;
+  container.addEventListener('click', (e) => {
+    const action = e.target.getAttribute('data-action');
+    const id = e.target.getAttribute('data-id');
+    if (!action || !id) return;
+    if (action === 'remove-book') removeBook(id);
+    else if (action === 'open-exchange') openExchangeModal(id);
+  });
+}
+
+function removeBook(id){
+  if (!id || typeof id !== 'string') {
+    showToast('⚠️', 'Error', 'Invalid book ID');
+    return;
+  }
+
+  db.books = (Array.isArray(db.books) ? db.books : []).filter(b => b && b.id !== id);
+
+  if (!saveDB(db)) {
+    showToast('⚠️', 'Save failed', 'Could not remove the book');
+    return;
+  }
+
+  renderBooks();
+  renderMyShelf();
+  showToast('🗑️', 'Book removed', 'Your listing has been deleted');
+}
+
+function togglePrice(v){ document.getElementById('price-group').style.display = v==='sale'?'':'none'; }
+
+// ════════════════════════════════════════
+//  EXCHANGE REQUEST
+// ════════════════════════════════════════
+function openExchangeModal(bookId){
+  db = loadDB();
+  if (!bookId || typeof bookId !== 'string') {
+    showToast('⚠️', 'Error', 'Invalid book ID');
+    return;
+  }
+
+  const book = (Array.isArray(db.books) ? db.books : []).find(b => b && b.id === bookId);
+  if (!book) {
+    showToast('⚠️', 'Not found', 'Book not found');
+    return;
+  }
+
+  const owner = db.users?.[book.ownerId] || { name: 'Unknown', uid: 'Unknown' };
+  pendingExchangeBookId = bookId;
+
+  const infoEl = document.getElementById('exchange-book-info');
+  if (infoEl) {
+    infoEl.innerHTML = `
+      <div class="exchange-book-title">${escapeHTML(book.title || '')}</div>
+      <div class="exchange-book-owner">Owner: ${escapeHTML(owner.name)} (${escapeHTML(owner.uid)}) · ${escapeHTML(owner.college || '')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Type: ${book.type === 'exchange' ? 'Exchange' : book.type === 'free' ? 'Free' : 'For Sale ₹' + (book.price || 0)} · Condition: ${escapeHTML(book.condition || '')}</div>`;
+  }
+
+  // Populate offer books (user's own books)
+  const myBooks = (Array.isArray(db.books) ? db.books : []).filter(b => b && b.ownerId === currentUser?.uid);
+  const sel = document.getElementById('offer-book-select');
+  if (sel) {
+    sel.innerHTML = '<option value="">— No offer / Just request —</option>' +
+      myBooks.map(b => `<option value="${b.id}">${escapeHTML(b.title || '')}</option>`).join('');
+  }
+
+  const msgEl = document.getElementById('exchange-message');
+  if (msgEl) msgEl.value = '';
+
+  openModal('exchange');
+}
+
+function submitExchangeRequest(){
+  if (!pendingExchangeBookId || typeof pendingExchangeBookId !== 'string') {
+    showToast('⚠️', 'Error', 'No book selected for exchange');
+    return;
+  }
+
+  const book = (Array.isArray(db.books) ? db.books : []).find(b => b && b.id === pendingExchangeBookId);
+  if (!book) {
+    showToast('⚠️', 'Error', 'Book not found');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('⚠️', 'Error', 'You must be logged in');
+    return;
+  }
+
+  if (book.ownerId === currentUser.uid) {
+    showToast('⚠️', 'Error', 'You cannot request your own book');
+    return;
+  }
+
+  const offerBookEl = document.getElementById('offer-book-select');
+  const messageEl = document.getElementById('exchange-message');
+
+  if (!offerBookEl || !messageEl) {
+    showToast('⚠️', 'Form Error', 'Form elements not found');
+    return;
+  }
+
+  const offerBookId = offerBookEl.value;
+  const message = sanitizeInput(messageEl.value, MAX_MESSAGE_LENGTH);
+  const offerBook = offerBookId ? (Array.isArray(db.books) ? db.books : []).find(b => b && b.id === offerBookId) : null;
+
+  const req = {
+    id: 'r' + Date.now(),
+    bookId: book.id,
+    bookTitle: book.title,
+    toId: book.ownerId,
+    fromId: currentUser.uid,
+    fromName: currentUser.name,
+    offerBookId: offerBookId || null,
+    offerBookTitle: offerBook ? offerBook.title : null,
+    message,
+    status: 'pending',
+    type: book.type,
+    price: book.price || 0,
+    time: new Date().toLocaleTimeString()
+  };
+
+  if (!Array.isArray(db.requests)) db.requests = [];
+  db.requests.unshift(req);
+
+  db.feed.unshift({
+    uid: currentUser.uid,
+    text: `Requested to exchange "${escapeHTML(book.title)}"`,
+    time: 'Just now',
+    type: 'request'
+  });
+
+  if (!saveDB(db)) {
+    showToast('⚠️', 'Save failed', 'Could not send request');
+    return;
+  }
+
+  closeModal('exchange');
+  renderBooks();
+  updateReqBadge();
+  showToast('🤝', 'Request sent!', `Your request for "${book.title}" has been sent`);
+}
+
+// ════════════════════════════════════════
+//  REQUESTS
+// ════════════════════════════════════════
+function updateReqBadge(){
+  db = loadDB();
+  if (!currentUser) return;
+
+  const incoming = (Array.isArray(db.requests) ? db.requests : [])
+    .filter(r => r && r.toId === currentUser.uid && r.status === 'pending')
+    .length;
+
+  const badge = document.getElementById('req-badge');
+  if (badge) {
+    if (incoming > 0) {
+      badge.style.display = 'inline';
+      badge.textContent = Math.min(incoming, 99); // Cap at 99 to avoid overflow
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+}
+
+function setReqTab(tab, el){
+  if (!['all', 'incoming', 'outgoing'].includes(tab)) return;
+  reqTab = tab;
+  document.querySelectorAll('#page-requests .tab-btn').forEach(b => b?.classList.remove('active'));
+  el?.classList.add('active');
+  renderRequests();
+}
+
+function renderRequests(){
+  db = loadDB();
+  const list = document.getElementById('requests-list');
+  if (!list) {
+    console.error('Requests list element not found');
+    return;
+  }
+
+  if (!currentUser) {
+    list.innerHTML = '<div class="req-empty">Please log in to view requests.</div>';
+    return;
+  }
+
+  let reqs = (Array.isArray(db.requests) ? db.requests : [])
+    .filter(r => r && (r.fromId === currentUser.uid || r.toId === currentUser.uid));
+
+  if (reqTab === 'incoming') {
+    reqs = reqs.filter(r => r && r.toId === currentUser.uid);
+  } else if (reqTab === 'outgoing') {
+    reqs = reqs.filter(r => r && r.fromId === currentUser.uid);
+  }
+
+  if (!reqs.length) {
+    list.innerHTML = '<div class="req-empty">No requests yet. Browse books to send exchange requests! 📖</div>';
+    return;
+  }
+
+  list.innerHTML = reqs.map(r => {
+    if (!r || !r.id) return '';
+
+    const isIncoming = r.toId === currentUser.uid;
+    const otherUid = isIncoming ? r.fromId : r.toId;
+    const other = db.users?.[otherUid] || { name: 'Unknown', color: '#8fa3b8', avatar: '?' };
+    const icon = r.status === 'pending' ? '⌛' : r.status === 'accepted' ? '✅' : '❌';
+    const iconCls = r.status === 'pending' ? 'req-pending' : r.status === 'accepted' ? 'req-accepted' : 'req-declined';
+
+    return `
+    <div class="request-card">
+      <div class="req-icon ${iconCls}">${icon}</div>
+      <div class="req-info">
+        <div class="req-title">${escapeHTML(r.bookTitle || 'Unknown Book')} <span class="req-direction ${isIncoming ? 'dir-in' : 'dir-out'}">${isIncoming ? 'Incoming' : 'Outgoing'}</span></div>
+        <div class="req-sub">${isIncoming ? 'From' : 'To'}: ${escapeHTML(other.name)} (${escapeHTML(other.uid)}) · ${escapeHTML(r.time || '')}</div>
+        ${r.offerBookTitle ? `<div class="req-offer">📖 Offering: ${escapeHTML(r.offerBookTitle)}</div>` : ''}
+        ${r.message ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">&ldquo;${escapeHTML(r.message)}&rdquo;</div>` : ''}
+      </div>
+      <span class="req-status status-${r.status}">${r.status}</span>
+      ${isIncoming && r.status === 'pending' ? `<div class="req-actions"><button class="btn-accept" data-action="handle-req" data-id="${r.id}" data-status="accepted">Accept</button><button class="btn-decline" data-action="handle-req" data-id="${r.id}" data-status="declined">Decline</button></div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Attach event delegation
+  attachRequestEventListeners(list);
+}
+
+function attachRequestEventListeners(container) {
+  if (!container) return;
+  container.addEventListener('click', (e) => {
+    const action = e.target.getAttribute('data-action');
+    const reqId = e.target.getAttribute('data-id');
+    const status = e.target.getAttribute('data-status');
+    if (action === 'handle-req' && reqId && status) {
+      handleReq(reqId, status);
+    }
+  });
+}
+
+function handleReq(id, status){
+  if (!id || !['accepted', 'declined'].includes(status)) {
+    showToast('⚠️', 'Error', 'Invalid request');
+    return;
+  }
+
+  db = loadDB();
+  const req = (Array.isArray(db.requests) ? db.requests : []).find(r => r && r.id === id);
+
+  if (!req) {
+    showToast('⚠️', 'Error', 'Request not found');
+    return;
+  }
+
+  req.status = status;
+
+  if (status === 'accepted' && req) {
+    db.feed.unshift({
+      uid: currentUser?.uid,
+      text: `Accepted exchange request for "${escapeHTML(req.bookTitle || '')}"`,
+      time: 'Just now',
+      type: 'request'
+    });
+  }
+
+  if (!saveDB(db)) {
+    showToast('⚠️', 'Save failed', 'Could not update request');
+    return;
+  }
+
+  renderRequests();
+  renderBooks();
+  updateReqBadge();
+  showToast(
+    status === 'accepted' ? '🤝' : '❌',
+    status === 'accepted' ? 'Request Accepted!' : 'Request Declined',
+    'Exchange status updated'
+  );
+}
+
+// ════════════════════════════════════════
+//  NOTES
+// ════════════════════════════════════════
+function renderNotes(){
+  db = loadDB();
+  const grid = document.getElementById('notes-grid');
+  const search = document.getElementById('notes-search').value.toLowerCase();
+  let filtered = db.notes.filter(n=>!search||n.title.toLowerCase().includes(search)||n.subject.toLowerCase().includes(search));
+  if(!filtered.length){ grid.innerHTML=`<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--muted);">No notes found. Share the first one! 📝</div>`; return; }
+
+  grid.innerHTML = filtered.map(n=>{
+    const uploader = db.users[n.uploaderId]||{name:'Unknown',avatar:'?',color:'#8fa3b8'};
+    const isMine = n.uploaderId===currentUser.uid;
+    const saved = (db.savedNotes[currentUser.uid]||[]).includes(n.id);
+    const typeClass = {PDF:'type-pdf',DOCX:'type-doc',TXT:'type-txt',PPT:'type-ppt'}[n.type]||'type-txt';
+    const date = n.addedAt ? new Date(n.addedAt).toLocaleDateString() : 'Recent';
+    return `
+    <div class="note-card">
+      <div class="note-header">
+        <span class="note-type ${typeClass}">${n.type}</span>
+        ${isMine?'<span class="mine-note-badge">Yours</span>':'<span class="note-size">${date}</span>'}
+      </div>
+      <div class="note-title">${n.title}</div>
+      <div class="note-subject">📚 ${n.subject}</div>
+      <div class="note-desc">${n.desc}</div>
+      <div class="note-content-preview">${n.content.substring(0,120)}…</div>
+      <div class="note-meta">
+        <div class="note-uploader">
+          <div class="owner-avatar" style="background:${uploader.color};width:22px;height:22px;font-size:9px;">${uploader.avatar}</div>
+          ${uploader.name}
+        </div>
+        <div class="note-date">${date}</div>
+      </div>
+      <div class="note-actions">
+        <button class="btn-view-note" onclick="viewNote('${n.id}')">👁 View Full</button>
+        ${!saved?`<button class="btn-save-note" onclick="saveNote('${n.id}')">💾 Save</button>`:'<span style="font-size:11px;color:var(--green);padding:8px;">✓ Saved</span>'}
+        ${isMine?`<button class="btn-delete-note" onclick="deleteNote('${n.id}')">🗑</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addNote(){
+  const titleEl = document.getElementById('n-title');
+  const contentEl = document.getElementById('n-content');
+  const subjectEl = document.getElementById('n-subject');
+  const typeEl = document.getElementById('n-type');
+  const descEl = document.getElementById('n-desc');
+
+  if (!titleEl || !contentEl || !subjectEl || !typeEl || !descEl) {
+    showToast('⚠️', 'Form Error', 'Required form elements not found');
+    return;
+  }
+
+  const title = sanitizeInput(titleEl.value, MAX_TITLE_LENGTH);
+  const content = sanitizeInput(contentEl.value, 50000);
+  const subject = subjectEl.value;
+  const type = typeEl.value;
+  const desc = sanitizeInput(descEl.value, MAX_DESC_LENGTH);
+
+  if (!title || !content) {
+    showToast('⚠️', 'Missing fields', 'Title and content are required');
+    return;
+  }
+
+  if (!['PDF', 'DOCX', 'TXT', 'PPT'].includes(type)) {
+    showToast('⚠️', 'Invalid type', 'Please select a valid note type');
+    return;
+  }
+
+  if (!currentUser) {
+    showToast('⚠️', 'Not logged in', 'Please log in first');
+    return;
+  }
+
+  const id = 'n' + Date.now();
+  db.notes.unshift({
+    id,
+    title,
+    subject,
+    type,
+    desc: desc || `Shared by ${escapeHTML(currentUser.name)}`,
+    content,
+    uploaderId: currentUser.uid,
+    addedAt: Date.now()
+  });
+
+  db.feed.unshift({
+    uid: currentUser.uid,
+    text: `Shared note: "${escapeHTML(title)}"`,
+    time: 'Just now',
+    type: 'note'
+  });
+
+  if (!saveDB(db)) {
+    showToast('⚠️', 'Save failed', 'Could not save the note');
+    return;
+  }
+
+  // Clear form
+  titleEl.value = '';
+  contentEl.value = '';
+  descEl.value = '';
+
+  closeModal('note');
+  renderNotes();
+  renderMyShelf();
+  switchPage('notes');
+  showToast('📝', 'Note shared!', `"${title}" is now visible to all students`);
+}
+
+function viewNote(id){
+  db = loadDB();
+  const note = db.notes.find(n=>n.id===id);
+  if(!note) return;
+  pendingViewNoteId = id;
+  document.getElementById('viewer-title').innerHTML=`${note.title} <span style="color:var(--teal);font-size:.9rem;">${note.type}</span>`;
+  document.getElementById('viewer-content').textContent=note.content;
+  openModal('viewer');
+}
+
+function saveCurrentNote(){
+  if(!pendingViewNoteId) return;
+  saveNote(pendingViewNoteId);
+  closeModal('viewer');
+}
+
+function saveNote(id){
+  db = loadDB();
+  if(!db.savedNotes[currentUser.uid]) db.savedNotes[currentUser.uid]=[];
+  if(!db.savedNotes[currentUser.uid].includes(id)){
+    db.savedNotes[currentUser.uid].push(id);
+    saveDB(db);
+    renderNotes();
+    renderMyShelf();
+    showToast('💾','Note saved!','Added to your personal shelf');
+  } else {
+    showToast('ℹ️','Already saved','This note is already in your shelf');
+  }
+}
+
+function deleteNote(id){
+  db.notes = db.notes.filter(n=>n.id!==id);
+  saveDB(db);
+  renderNotes();
+  renderMyShelf();
+  showToast('🗑️','Note deleted','Your note has been removed');
+}
+
+// ════════════════════════════════════════
+//  MY SHELF
+// ════════════════════════════════════════
+function setShelfTab(tab, el){
+  shelfTab=tab;
+  document.querySelectorAll('#page-myshelf .tab-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  ['books','notes','saved'].forEach(t=>document.getElementById('shelf-'+t).style.display=t===tab?'':'none');
+  renderMyShelf();
+}
+
+function renderMyShelf(){
+  db = loadDB();
+  const myBooks = db.books.filter(b=>b.ownerId===currentUser.uid);
+  const myNotes = db.notes.filter(n=>n.uploaderId===currentUser.uid);
+  const savedIds = db.savedNotes[currentUser.uid]||[];
+  const savedNotes = db.notes.filter(n=>savedIds.includes(n.id));
+
+  // Books tab
+  const booksEl = document.getElementById('shelf-books');
+  if(!myBooks.length){ booksEl.innerHTML=`<div class="my-shelf-empty"><div class="empty-icon">📚</div>You haven't listed any books yet.<br><button class="btn-modal-submit" style="margin-top:1rem;width:auto;padding:10px 24px;" onclick="openModal('book')">List Your First Book</button></div>`; }
+  else {
+    const reqCounts={};
+    db.requests.forEach(r=>{ if(r.status==='pending'){ reqCounts[r.bookId]=(reqCounts[r.bookId]||0)+1; } });
+    booksEl.innerHTML=`<div class="my-books-grid">`+myBooks.map(b=>{
+      const pending = reqCounts[b.id]||0;
+      const statusLabel = pending>0?`<span class="my-book-status status-requested">⌛ ${pending} request${pending>1?'s':''}</span>`:`<span class="my-book-status status-available">✓ Available</span>`;
+      const spineColors = {spine_blue:'#1a5cff',spine_amber:'#e8a842',spine_teal:'#2ec4b6',spine_coral:'#e84855',spine_green:'#3bb273',spine_purple:'#8b5cf6'};
+      const bg = spineColors[(b.spine||'spine_blue').replace('-','_')]||'#1a5cff';
+      return `<div class="my-book-item">
+        <div class="book-cover-mini" style="background:linear-gradient(135deg,${bg}33,${bg}66)">📗</div>
+        <div class="my-book-info">
+          <div class="my-book-title">${b.title}</div>
+          <div class="my-book-author">${b.author}</div>
+          ${statusLabel}
+        </div>
+        <button class="btn-remove-book" onclick="removeBook('${b.id}')">✕</button>
+      </div>`;
+    }).join('')+`</div>`;
+  }
+
+  // Notes tab
+  const notesEl = document.getElementById('shelf-notes');
+  if(!myNotes.length){ notesEl.innerHTML=`<div class="my-shelf-empty"><div class="empty-icon">📝</div>You haven't shared any notes yet.<br><button class="btn-modal-submit" style="margin-top:1rem;width:auto;padding:10px 24px;background:var(--teal);" onclick="openModal('note')">Share Your First Note</button></div>`; }
+  else { notesEl.innerHTML=`<div class="notes-grid">`+myNotes.map(n=>miniNoteCard(n,true)).join('')+`</div>`; }
+
+  // Saved tab
+  const savedEl = document.getElementById('shelf-saved');
+  if(!savedNotes.length){ savedEl.innerHTML=`<div class="my-shelf-empty"><div class="empty-icon">💾</div>No saved notes yet.<br>Browse notes and click 'Save' to collect them here.</div>`; }
+  else { savedEl.innerHTML=`<div class="notes-grid">`+savedNotes.map(n=>miniNoteCard(n,false)).join('')+`</div>`; }
+}
+
+function miniNoteCard(n, isMine){
+  const typeClass = {PDF:'type-pdf',DOCX:'type-doc',TXT:'type-txt',PPT:'type-ppt'}[n.type]||'type-txt';
+  const uploader = db.users[n.uploaderId]||{name:'Unknown',avatar:'?',color:'#8fa3b8'};
+  return `<div class="note-card">
+    <div class="note-header"><span class="note-type ${typeClass}">${n.type}</span>${isMine?'<span class="mine-note-badge">Yours</span>':''}</div>
+    <div class="note-title">${n.title}</div>
+    <div class="note-subject">📚 ${n.subject}</div>
+    <div class="note-desc">${n.desc}</div>
+    <div class="note-actions">
+      <button class="btn-view-note" onclick="viewNote('${n.id}')">👁 View</button>
+      ${isMine?`<button class="btn-delete-note" onclick="deleteNote('${n.id}')">🗑</button>`:''}
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════
+//  COMMUNITY
+// ════════════════════════════════════════
+function renderCommunity(){
+  db = loadDB();
+  const grid = document.getElementById('community-grid');
+  grid.innerHTML = db.communities.map(c=>{
+    const joined = c.joined.includes(currentUser.uid);
+    return `<div class="community-card ${c.color}">
+      <div class="comm-header"><div class="comm-emoji">${c.emoji}</div><div class="comm-members">👥 ${c.members} members</div></div>
+      <div class="comm-title">${c.name}</div>
+      <div class="comm-desc">${c.desc}</div>
+      <div class="comm-tags">${c.tags.map(t=>`<span class="comm-tag">#${t}</span>`).join('')}</div>
+      ${joined?`<button class="btn-joined">✓ Joined</button>`:`<button class="btn-join ${c.btnClass}" onclick="joinCommunity(${c.id},'${c.name}')">Join Community</button>`}
+    </div>`;
+  }).join('');
+
+  // Feed
+  const feedList = document.getElementById('feed-list');
+  feedList.innerHTML = db.feed.slice(0,15).map(f=>{
+    const user = db.users[f.uid]||{avatar:'?',color:'#8fa3b8',name:'User'};
+    return `<div class="feed-item">
+      <div class="feed-ava" style="background:${user.color}">${user.avatar}</div>
+      <div class="feed-content">
+        <div class="feed-user">${user.name}</div>
+        <div class="feed-text">${f.text}</div>
+        <div class="feed-time">${f.time}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Online users
+  const onlineEl = document.getElementById('users-online');
+  onlineEl.innerHTML = Object.values(db.users).slice(0,8).map(u=>`
+    <div class="user-chip">
+      <div class="owner-avatar" style="background:${u.color};width:22px;height:22px;font-size:9px;">${u.avatar}</div>
+      <span>${u.name.split(' ')[0]}</span>
+      <div class="user-chip-dot"></div>
+    </div>`).join('');
+}
+
+function joinCommunity(id,name){
+  db = loadDB();
+  const comm = db.communities.find(c=>c.id===id);
+  if(!comm||comm.joined.includes(currentUser.uid)) return;
+  comm.joined.push(currentUser.uid);
+  comm.members++;
+  db.feed.unshift({uid:currentUser.uid,text:`Joined the ${name} community! 🎉`,time:'Just now',type:'join'});
+  saveDB(db);
+  renderCommunity();
+  showToast('🤝',`Joined ${name}!`,'You are now a member');
+}
+
+// ════════════════════════════════════════
+//  MODALS
+// ════════════════════════════════════════
+function openModal(id){ document.getElementById('modal-'+id).classList.add('open'); }
+function closeModal(id){ document.getElementById('modal-'+id).classList.remove('open'); }
+function closeModalOutside(e,id){ if(e.target===document.getElementById('modal-'+id)) closeModal(id); }
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function switchPage(page, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  if(page==='requests'){ db=loadDB(); renderRequests(); }
+  if(page==='community'){ db=loadDB(); renderCommunity(); }
+  if(page==='bookshelf'){ db=loadDB(); renderBooks(); }
+  if(page==='notes'){ db=loadDB(); renderNotes(); }
+  if(page==='myshelf'){ db=loadDB(); renderMyShelf(); }
+}
+
+// ════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════
+let toastTimer;
+function showToast(icon, text, sub = '') {
+  const toastEl = document.getElementById('toast');
+  const iconEl = document.getElementById('toast-icon');
+  const textEl = document.getElementById('toast-text');
+  const subEl = document.getElementById('toast-sub');
+
+  if (!toastEl || !iconEl || !textEl || !subEl) {
+    console.warn('Toast elements not found');
+    console.log('Toast:', text, sub);
+    return;
+  }
+
+  iconEl.textContent = icon || '✓';
+  textEl.textContent = sanitizeInput(text, 100) || '';
+  subEl.textContent = sanitizeInput(sub, 200) || '';
+
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), TOAST_DURATION);
+}
+
+// ════════════════════════════════════════
+//  KEYBOARD SHORTCUT
+// ════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    ['modal-book','modal-note','modal-exchange','modal-viewer'].forEach(closeModal);
+  }
+});
+
+// ════════════════════════════════════════
+//  ENTER KEY for login
+// ════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && document.getElementById('auth-screen').style.display!=='none'){
+    const activeForm = document.querySelector('.auth-form.active');
+    if(activeForm.id==='form-login') doLogin();
+    else doRegister();
+  }
+});
+
+// ════════════════════════════════════════
+//  PRICE FIELD INIT
+// ════════════════════════════════════════
+togglePrice('exchange');
+</script>
+</body>
+</html>
